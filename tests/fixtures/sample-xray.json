@@ -1,0 +1,115 @@
+[
+  {
+    "remarks": "⬇️ Europe",
+    "outbounds": []
+  },
+  {
+    "remarks": "🇫🇷 Example VLESS",
+    "outbounds": [
+      {
+        "protocol": "vless",
+        "tag": "proxy",
+        "settings": {
+          "vnext": [
+            {
+              "address": "vless.example.com",
+              "port": 443,
+              "users": [
+                {
+                  "id": "00000000-0000-0000-0000-000000000001",
+                  "encryption": "none",
+                  "flow": "xtls-rprx-vision"
+                }
+              ]
+            }
+          ]
+        },
+        "streamSettings": {
+          "network": "tcp",
+          "security": "reality",
+          "realitySettings": {
+            "serverName": "example.org",
+            "publicKey": "example-public-key",
+            "shortId": "abcdef",
+            "fingerprint": "chrome"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "remarks": "🇮🇹 Example Shadowsocks",
+    "outbounds": [
+      {
+        "protocol": "shadowsocks",
+        "tag": "proxy",
+        "settings": {
+          "servers": [
+            {
+              "address": "ss.example.com",
+              "port": 8388,
+              "method": "aes-256-gcm",
+              "password": "example-password"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "remarks": "🇷🇺 Example Hysteria",
+    "outbounds": [
+      {
+        "protocol": "hysteria",
+        "tag": "proxy",
+        "settings": {
+          "version": 2,
+          "address": "hy.example.com",
+          "port": 443
+        },
+        "streamSettings": {
+          "network": "hysteria",
+          "security": "tls",
+          "hysteriaSettings": {
+            "version": 2,
+            "auth": "example-user:example-password"
+          },
+          "tlsSettings": {
+            "serverName": "hy.example.com",
+            "fingerprint": "firefox",
+            "alpn": ["h3"]
+          },
+          "finalmask": {
+            "quicParams": {
+              "congestion": "bbr",
+              "debug": false
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "remarks": "Auto (balancer)",
+    "routing": {
+      "balancers": [
+        {
+          "tag": "Auto_Balancer",
+          "selector": ["proxy"]
+        }
+      ]
+    },
+    "outbounds": [
+      {
+        "protocol": "vless",
+        "tag": "proxy-1",
+        "settings": {"vnext": []}
+      },
+      {
+        "protocol": "vless",
+        "tag": "proxy-2",
+        "settings": {"vnext": []}
+      }
+    ]
+  }
+]
