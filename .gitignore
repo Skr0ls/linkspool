@@ -1,0 +1,23 @@
+# Local credentials and generated subscriptions
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+private/
+subscriptions/
+liberty.txt
+liberty.b64
+liberty-sub.*
+liberty*.json
+
+# Python and editor artifacts
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.DS_Store
