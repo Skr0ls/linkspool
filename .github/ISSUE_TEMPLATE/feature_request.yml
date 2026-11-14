@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a new protocol, output format or publishing capability.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What cannot be done today, and which client or workflow is affected.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The behaviour you want, including the expected URI or output shape.
+    validations:
+      required: true
+  - type: textarea
+    id: profile
+    attributes:
+      label: Redacted profile sample
+      description: If this is about a new profile type, paste a sanitized `outbounds` entry.
+      render: json
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed hosts, UUIDs, keys and subscription URLs from pasted data.
+          required: true
+        - label: I searched existing issues, including the roadmap epic.
+          required: true

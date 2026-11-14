@@ -1,0 +1,49 @@
+name: Bug report
+description: Report a profile that converts incorrectly or a CLI failure.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Remove node addresses, UUIDs, keys and subscription
+        URLs from anything you paste. A redacted profile is enough to reproduce.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Actual behaviour, including the exact command and error output.
+      placeholder: |
+        $ liberty-converter --input sub.json
+        [SKIP] Node: Unsupported transport: ws
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: The URI or output you expected the converter to produce.
+    validations:
+      required: true
+  - type: textarea
+    id: profile
+    attributes:
+      label: Redacted profile
+      description: Paste the relevant `outbounds` entry with real hosts and credentials replaced.
+      render: json
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Converter version
+      description: Output of `liberty-converter --version`.
+      placeholder: liberty-converter 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Client and version
+      description: e.g. Shadowrocket 2.2.79 on iOS 18, Throne 1.0 on Windows.
+    validations:
+      required: false
