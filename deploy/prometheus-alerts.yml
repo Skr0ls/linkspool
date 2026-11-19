@@ -1,0 +1,20 @@
+groups:
+  - name: liberty-converter
+    rules:
+      - alert: LibertySubscriptionStale
+        expr: |
+          (
+            time() - (
+              (liberty_subscription_last_success_timestamp_seconds > 0)
+              or
+              (liberty_subscription_worker_first_attempt_timestamp_seconds > 0)
+            )
+          ) >= liberty_subscription_stale_after_seconds
+        annotations:
+          summary: "The Liberty subscription has missed its refresh deadline."
+      - alert: LibertySubscriptionRefreshFailed
+        expr: |
+          (liberty_subscription_last_attempt_timestamp_seconds > 0)
+          and (liberty_subscription_last_attempt_successful == 0)
+        annotations:
+          summary: "The latest Liberty subscription refresh did not publish a snapshot."

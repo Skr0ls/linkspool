@@ -1,0 +1,88 @@
+x-app: &app
+  image: ${COMPOSE_PROJECT_NAME:-liberty-converter}-app:local
+  build:
+    context: .
+    args:
+      APP_UID: "${APP_UID:-1000}"
+      APP_GID: "${APP_GID:-1000}"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp"]
+
+services:
+  refresh:
+    <<: *app
+    command: [python, -m, liberty_converter.refresh]
+    restart: unless-stopped
+    stop_grace_period: 35s
+    environment:
+      REFRESH_INTERVAL_SECONDS: "${REFRESH_INTERVAL_SECONDS:-1800}"
+      STALE_AFTER_SECONDS: "${STALE_AFTER_SECONDS:-7200}"
+      MAX_CONVERSION_ERRORS: "${MAX_CONVERSION_ERRORS:-0}"
+      MAX_NODE_DROP_PERCENT: "${MAX_NODE_DROP_PERCENT:-30}"
+      REQUIRED_PROTOCOLS: "${REQUIRED_PROTOCOLS:-}"
+    volumes:
+      - subscription:/var/lib/liberty/subscription
+    secrets: [liberty_url]
+    networks: [upstream]
+
+  subscription:
+    <<: *app
+    command:
+      - gunicorn
+      - --bind=0.0.0.0:8080
+      - --workers=1
+      - --threads=4
+      - --worker-connections=64
+      - --log-level=critical
+      - liberty_converter.serving:application
+    restart: unless-stopped
+    environment:
+      STALE_AFTER_SECONDS: "${STALE_AFTER_SECONDS:-7200}"
+    volumes:
+      - subscription:/var/lib/liberty/subscription:ro
+      - tokens:/var/lib/liberty/tokens:ro
+    networks: [serving]
+
+  token-admin:
+    <<: *app
+    profiles: [tools]
+    entrypoint: [python, -m, liberty_converter.tokens]
+    environment:
+      SUBSCRIPTION_DOMAIN: "${SUBSCRIPTION_DOMAIN:?Set the public subscription hostname}"
+    network_mode: none
+    logging:
+      driver: none
+    volumes:
+      - tokens:/var/lib/liberty/tokens
+
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    environment:
+      SUBSCRIPTION_DOMAIN: "${SUBSCRIPTION_DOMAIN:?Set the public subscription hostname}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [serving, edge]
+
+networks:
+  upstream:
+  serving:
+    internal: true
+  edge:
+
+volumes:
+  subscription:
+  tokens:
+  caddy_data:
+  caddy_config:
+
+secrets:
+  liberty_url:
+    file: "${LIBERTY_URL_FILE:?Set the path to the Liberty URL secret file}"

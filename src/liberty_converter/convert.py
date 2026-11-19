@@ -226,6 +226,9 @@ def convert(
     skipped: list[SkippedProfile] = []
 
     for index, config in enumerate(configs, start=1):
+        if not isinstance(config, dict):
+            skipped.append((str(index), "Invalid profile"))
+            continue
         name = config.get("remarks") or f"Server {index}"
 
         if not isinstance(name, str):
@@ -253,7 +256,14 @@ def convert(
             if log is not None:
                 log(f"[OK] {name}")
 
-        except (ConversionError, KeyError, IndexError, TypeError, ValueError) as exc:
+        except (
+            ConversionError,
+            AttributeError,
+            KeyError,
+            IndexError,
+            TypeError,
+            ValueError,
+        ) as exc:
             skipped.append((name, str(exc)))
             if log is not None:
                 log(f"[SKIP] {name}: {exc}")

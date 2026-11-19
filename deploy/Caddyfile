@@ -1,0 +1,38 @@
+{
+	admin off
+	auto_https disable_redirects
+
+	servers {
+		max_header_size 8KB
+		timeouts {
+			read_header 5s
+			read_body 5s
+			write 15s
+			idle 30s
+		}
+	}
+
+	# Keep ACME diagnostics while omitting request paths and headers from runtime logs.
+	log default {
+		include tls
+	}
+}
+
+{$SUBSCRIPTION_DOMAIN} {
+	@subscription {
+		method GET
+		path_regexp ^/sub(/[A-Za-z0-9_-]{43})?$
+	}
+	header Cache-Control "no-store"
+	handle @subscription {
+		reverse_proxy subscription:8080 {
+			transport http {
+				dial_timeout 2s
+				response_header_timeout 5s
+			}
+		}
+	}
+	handle {
+		respond 404
+	}
+}

@@ -30,6 +30,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
+server = ["gunicorn==27.0.1"]
 
 [project.scripts]
 liberty-converter = "liberty_converter.cli:main"
