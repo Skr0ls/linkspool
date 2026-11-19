@@ -6,10 +6,9 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import __version__
-from .convert import ConversionError, convert
+from . import ConversionError, __version__, convert_profiles, encode_links
 from .fetch import DEFAULT_USER_AGENT, load_configs
-from .output import FORMATS, encode_links, write_atomic
+from .output import FORMATS, write_atomic
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -64,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
 
         print(f"Loaded {len(configs)} profiles", file=sys.stderr)
 
-        links, skipped = convert(configs, log=_log_to_stderr)
+        links, skipped = convert_profiles(configs, log=_log_to_stderr)
 
         if not links:
             raise ConversionError("No compatible nodes found")

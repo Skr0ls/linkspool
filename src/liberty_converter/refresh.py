@@ -19,7 +19,8 @@ from pathlib import Path
 from threading import Event
 from urllib.parse import urlsplit
 
-from .convert import ConversionError, JsonObject, convert
+from . import ConversionError, convert_profiles
+from .convert import JsonObject
 from .fetch import FETCH_TIMEOUT_SECONDS, load_configs
 from .service_state import LIBERTY_URL, SCHEMES, SNAPSHOT, STATUS, lock, read_state, write_state
 
@@ -157,7 +158,7 @@ def refresh_locked(settings: Settings, stop: Event, snapshot_path: Path, status_
     if stop.is_set():
         return
     if configs is not None:
-        links, skipped = convert(configs)
+        links, skipped = convert_profiles(configs)
         intentional = sum(reason in INTENTIONAL_SKIPS for _, reason in skipped)
         errors = len(skipped) - intentional
         status.update(intentional_skips=intentional, conversion_errors=errors)

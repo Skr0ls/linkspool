@@ -104,6 +104,28 @@ VLESS URI and import it from the clipboard.
 - Does not provide automatic remote subscription updates.
 - Unsupported options require extending the converter.
 
+## Use as a library
+
+Install the package from the checkout with `python -m pip install .`. The
+library accepts decoded Xray profiles and keeps network requests, file writes,
+and publication decisions with the caller.
+
+```python
+import json
+from pathlib import Path
+
+from liberty_converter import convert_profiles, encode_links
+
+profiles = json.loads(Path("profiles.json").read_text(encoding="utf-8"))
+links, skipped = convert_profiles(profiles)
+subscription = encode_links(links, "base64")
+```
+
+`convert_profiles` returns links in source order and a list of
+`(profile_name, reason)` pairs for profiles it skipped. The caller decides
+whether to accept a partial or empty result. `encode_links` returns a string in
+`plain` or `base64` format and raises `ConversionError` for an unsupported format.
+
 ## Subscription server
 
 The Compose stack refreshes one Liberty subscription and serves it over HTTPS.

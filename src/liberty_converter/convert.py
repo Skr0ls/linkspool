@@ -222,6 +222,7 @@ def convert(
     configs: list[JsonObject],
     log: Callable[[str], None] | None = None,
 ) -> tuple[list[str], list[SkippedProfile]]:
+    """Convert decoded profiles in order and report each skipped profile and reason."""
     links: list[str] = []
     skipped: list[SkippedProfile] = []
 

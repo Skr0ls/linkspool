@@ -9,7 +9,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .output import FORMATS, encode_links
+from . import encode_links
+from .output import FORMATS
 from .service_state import SCHEMES, SNAPSHOT, STATUS, TOKENS, read_state
 from .tokens import TOKEN_PATTERN, token_digest
 
