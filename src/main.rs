@@ -169,6 +169,20 @@ fn run(opts: Options) -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
+    if env::args().nth(1).as_deref() == Some("serve") {
+        if env::args().count() != 2 {
+            eprintln!("unrecognized serve arguments");
+            return ExitCode::from(2);
+        }
+        return match liberty_converter::serve::run(Default::default(), ([0, 0, 0, 0], 8080).into())
+        {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("serve_failed: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
     if env::args().nth(1).as_deref() == Some("__refresh-fetch") {
         return ExitCode::from(env::args().nth(2).map_or(1, |path| {
             liberty_converter::refresh::fetch_child(Path::new(&path))

@@ -28,6 +28,10 @@ snapshot/status round trips and Python/Rust advisory-lock contention checks.
 Set `LIBERTY_REFRESH=target/debug/examples/refresh_adapter` to run the Rust
 worker contracts. These include real 30-second timeout and 5/15-second retry
 checks, so the worker tests take about one minute.
+Set `LIBERTY_SERVER=target/debug/examples/serve_adapter` to run the shared HTTP
+wire, cache replacement, credential rotation, and graceful shutdown contracts
+against Axum with isolated state paths. The Rust-only stalled-reader test
+checks that the 9-second drain budget stays within Compose's default 10 seconds.
 
 For a failed origin DNS lookup, the refresh child performs a second typed system
 lookup to distinguish temporary failures from permanent ones. The second lookup

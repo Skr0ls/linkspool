@@ -6,6 +6,7 @@ mod convert;
 pub use convert::{convert_profiles, Conversion, ProfileEvent};
 pub mod fetch;
 pub mod refresh;
+pub mod serve;
 pub mod state;
 pub mod token_admin;
 

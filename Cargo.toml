@@ -4,13 +4,16 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+axum = "0.8"
 base64 = "0.22"
 curl = "0.4"
 dns-lookup = "4"
 fs2 = "0.4"
 getrandom = "0.3"
+percent-encoding = "2"
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"
+tokio = { version = "1", features = ["rt", "net", "signal", "sync", "time", "macros"] }
 unicode-normalization = "0.1"
 url = "2"
 
