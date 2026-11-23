@@ -28,7 +28,7 @@ exit statuses, atomic replacement and private output permissions.
 
 #### Scenario: Strict mode sees an intentional skip
 - **WHEN** a caller converts input containing a section header with strict mode enabled
-- **THEN** the process exits with code 1 and exhibits the Python reference file and diagnostic behavior.
+- **THEN** the process exits with code 1 and reports the strict-mode failure on stderr and leaves any previous output file intact.
 
 ### Requirement: Refresh and serving parity
 The worker SHALL preserve the production fetch limits, HTTPS redirect policy,
@@ -55,3 +55,35 @@ UID/GID handling, read-only serving mounts and network isolation.
 #### Scenario: Rollback rehearsal
 - **WHEN** the selected implementation has refreshed and rotated a synthetic client on copied volumes
 - **THEN** run the archived Python version against those volumes and verify the surviving client and last-good snapshot.
+
+### Requirement: HTTP wire compatibility
+The service SHALL preserve Python's method and path dispatch, status codes,
+response bytes, Content-Type, Content-Length and Cache-Control for both
+subscription formats, metrics and errors.
+
+#### Scenario: Supported requests
+- **WHEN** a client uses a valid path token or bearer credential for its assigned format
+- **THEN** status, headers and response bytes match the Python reference, including the trailing newline.
+
+#### Scenario: Unrecognized methods or routes
+- **WHEN** a client sends HEAD or POST to a subscription or metrics endpoint, or GET to an unknown path
+- **THEN** the service returns the reference 404 response, including the wire-level HEAD semantics and no-store cache policy.
+
+#### Scenario: Expired or revoked credential
+- **WHEN** a previously accepted credential expires or is revoked while the token index is warm
+- **THEN** the next request with that credential receives the reference 404 response.
+
+#### Scenario: Concurrent publication and rotation
+- **WHEN** clients request both formats while a snapshot is replaced and a client token is rotated
+- **THEN** each authorized response contains a complete old or new representation, and requests started after rotation honor the updated token index.
+
+### Requirement: Controlled shutdown
+Both long-running services SHALL handle SIGTERM within their Compose termination windows.
+
+#### Scenario: Worker stops during download or retry delay
+- **WHEN** the refresh process receives SIGTERM during a stalled download or retry backoff
+- **THEN** it stops within the 35-second grace period without publishing a partial candidate, and the previous snapshot remains readable.
+
+#### Scenario: HTTP shutdown
+- **WHEN** the serving process receives SIGTERM while a client is reading a subscription
+- **THEN** it stops accepting connections and lets the in-flight response complete within the termination window.
