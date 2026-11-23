@@ -1,0 +1,1 @@
+[{"remarks": "⬇️ Europe", "outbounds": []}, {"remarks": "Auto (balancer)", "routing": {"balancers": [{"tag": "Auto_Balancer", "selector": ["proxy"]}]}, "outbounds": [{"protocol": "vless", "tag": "proxy-1", "settings": {"vnext": []}}, {"protocol": "vless", "tag": "proxy-2", "settings": {"vnext": []}}]}, {}, {"remarks": 7}]

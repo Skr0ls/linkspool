@@ -1,0 +1,89 @@
+{
+  "smoke": true,
+  "window_seconds": 5,
+  "kernel": "6.12.54-linuxkit",
+  "architecture": "arm64",
+  "engine": "29.1.3",
+  "images": {
+    "python": "sha256:2ff29e4af5f70fa2b15a0933a31a38c6b48c4b033073faf4cff5cc16530d80af",
+    "go": "sha256:e2554511981d20a2327c565b38dc1f0afb7fd15e5461acc2afb78ccd60a90099",
+    "rust": "sha256:baa761672e896d500816471c876139d790e019d8e6b6882b2ddad6f956a34f12"
+  },
+  "runs": [
+    {
+      "runtime": "python",
+      "idle": 55296000.0,
+      "idle_services": [
+        {
+          "current": 19365888.0,
+          "anon": 18472960.0,
+          "file": 45056.0
+        },
+        {
+          "current": 35930112.0,
+          "anon": 33701888.0,
+          "file": 823296.0
+        }
+      ],
+      "observed_peak": 70381568,
+      "container_peaks": [
+        39055360,
+        38199296
+      ],
+      "recovery_1": 56901632,
+      "recovery_5": 55345152,
+      "cli_rss_kib": 25732,
+      "idle_samples": 10
+    },
+    {
+      "runtime": "go",
+      "idle": 10604544.0,
+      "idle_services": [
+        {
+          "current": 5308416.0,
+          "anon": 4608000.0,
+          "file": 32768.0
+        },
+        {
+          "current": 5296128.0,
+          "anon": 4591616.0,
+          "file": 24576.0
+        }
+      ],
+      "observed_peak": 16150528,
+      "container_peaks": [
+        10792960,
+        7409664
+      ],
+      "recovery_1": 15900672,
+      "recovery_5": 14848000,
+      "cli_rss_kib": 8680,
+      "idle_samples": 10
+    },
+    {
+      "runtime": "rust",
+      "idle": 5124096.0,
+      "idle_services": [
+        {
+          "current": 2703360.0,
+          "anon": 1990656.0,
+          "file": 32768.0
+        },
+        {
+          "current": 2420736.0,
+          "anon": 1605632.0,
+          "file": 24576.0
+        }
+      ],
+      "observed_peak": 6291456,
+      "container_peaks": [
+        8077312,
+        4902912
+      ],
+      "recovery_1": 5541888,
+      "recovery_5": 5185536,
+      "cli_rss_kib": 10728,
+      "idle_samples": 10
+    }
+  ]
+}
