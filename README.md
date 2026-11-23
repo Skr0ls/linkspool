@@ -168,6 +168,20 @@ secret file and run `docker compose up -d --force-recreate refresh`. Keep the
 named volumes to retain published data, client credentials, and certificates
 across upgrades.
 
+For an isolated, headless Rust staging deployment, configure a synthetic
+upstream and use a separate Compose project. Start only the refresh and
+subscription services, and include the staging override on each operator command:
+
+```bash
+docker compose -p liberty-rust-stage -f compose.yaml -f compose.rust.yaml up -d --build refresh subscription
+docker compose -p liberty-rust-stage -f compose.yaml -f compose.rust.yaml run --rm -T token-admin issue test-device --format plain
+```
+
+The default Compose configuration continues to use Python. The Rust staging
+image uses the same service names, network layout, secrets, and state paths.
+This headless setup leaves Caddy stopped and the subscription reachable only
+from the staging project's serving network.
+
 ### Caddy and TLS
 
 Set `SUBSCRIPTION_DOMAIN=sub.example.com` in `.env`, using your public

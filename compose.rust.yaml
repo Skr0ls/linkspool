@@ -1,0 +1,19 @@
+# Explicit staging override; the default Compose deployment remains Python.
+services:
+  refresh:
+    image: ${COMPOSE_PROJECT_NAME:-liberty-converter}-rust:local
+    build:
+      dockerfile: Dockerfile.rust
+    command: [liberty-converter, refresh]
+
+  subscription:
+    image: ${COMPOSE_PROJECT_NAME:-liberty-converter}-rust:local
+    build:
+      dockerfile: Dockerfile.rust
+    command: [liberty-converter, serve]
+
+  token-admin:
+    image: ${COMPOSE_PROJECT_NAME:-liberty-converter}-rust:local
+    build:
+      dockerfile: Dockerfile.rust
+    entrypoint: [liberty-converter, token-admin]

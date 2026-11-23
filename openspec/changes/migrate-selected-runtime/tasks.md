@@ -10,7 +10,7 @@
 - [x] 2.2 Implement compatible state files, locking and token administration. Verify concurrent updates, rotation, expiration and revocation on synthetic Python state.
 - [x] 2.3 Implement the refresh worker. Exercise HTTPS failures, bounded reads, retries, thresholds, last-good publication and shutdown during download or backoff.
 - [x] 2.4 Implement the Axum service on Tokio current-thread. Run the same external HTTP cases against both implementations, including concurrent snapshot changes and token rotation.
-- [ ] 2.5 Build the release container, preserve Compose operator commands and integrate library and contract tests into CI.
+- [x] 2.5 Build the release container, preserve Compose operator commands and integrate library and contract tests into CI.
 
 ## 3. Acceptance and cutover
 

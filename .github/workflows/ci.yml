@@ -45,3 +45,41 @@ jobs:
 
       - name: Test
         run: pytest
+
+  rust-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          # Matches the reference used for the recorded CLI diagnostics.
+          python-version: "3.13.13"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Install test and native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev pkg-config
+          python -m pip install -e ".[dev,server]"
+
+      - name: Check Rust formatting and library tests
+        run: |
+          cargo fmt --check
+          cargo test --locked
+          cargo build --locked --all-targets
+
+      - name: Run shared contracts against Rust
+        env:
+          LIBERTY_CLI: ${{ github.workspace }}/target/debug/liberty-converter
+          LIBERTY_TOKEN_ADMIN: ${{ github.workspace }}/target/debug/examples/token_admin_adapter
+          LIBERTY_STATE_ADAPTER: ${{ github.workspace }}/target/debug/examples/state_adapter
+          LIBERTY_REFRESH: ${{ github.workspace }}/target/debug/examples/refresh_adapter
+          LIBERTY_SERVER: ${{ github.workspace }}/target/debug/examples/serve_adapter
+        run: python -m unittest discover -s tests
+
+      - name: Build staged release image
+        run: docker build -f Dockerfile.rust -t liberty-converter-rust:ci .
