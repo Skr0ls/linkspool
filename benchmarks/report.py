@@ -8,7 +8,7 @@ from pathlib import Path
 
 def main(path: Path) -> None:
     data = json.loads(path.read_text())
-    rounds = 1 if data["smoke"] else 5
+    rounds = data.get("rounds", 1 if data["smoke"] else 5)
     print("# Native runtime comparison\n")
     print(
         f"Linux {data['kernel']}, {data['architecture']}, Docker {data['engine']}. "

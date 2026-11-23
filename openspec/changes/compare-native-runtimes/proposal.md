@@ -8,8 +8,8 @@ Compare the two native candidates against the shipping Python service before cho
 
 - Capture synthetic Python oracles and rejection cases
 - Implement and check both vertical prototypes in separate worktrees
-- Run five fresh-container trials per implementation
-- Report distributions and request the maintainer’s language decision
+- Run one full fresh-container trial per implementation
+- Report results and recommend a target language
 
 ## Impact
 

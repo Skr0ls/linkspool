@@ -1,0 +1,90 @@
+{
+  "smoke": false,
+  "window_seconds": 300,
+  "kernel": "6.12.54-linuxkit",
+  "architecture": "arm64",
+  "engine": "29.1.3",
+  "images": {
+    "python": "sha256:2ff29e4af5f70fa2b15a0933a31a38c6b48c4b033073faf4cff5cc16530d80af",
+    "go": "sha256:e2554511981d20a2327c565b38dc1f0afb7fd15e5461acc2afb78ccd60a90099",
+    "rust": "sha256:baa761672e896d500816471c876139d790e019d8e6b6882b2ddad6f956a34f12"
+  },
+  "runs": [
+    {
+      "runtime": "python",
+      "idle": 55574528.0,
+      "idle_services": [
+        {
+          "current": 19697664.0,
+          "anon": 18862080.0,
+          "file": 8192.0
+        },
+        {
+          "current": 35876864.0,
+          "anon": 34504704.0,
+          "file": 32768.0
+        }
+      ],
+      "observed_peak": 71024640,
+      "container_peaks": [
+        39399424,
+        38211584
+      ],
+      "recovery_1": 55611392,
+      "recovery_5": 55607296,
+      "cli_rss_kib": 25732,
+      "idle_samples": 576
+    },
+    {
+      "runtime": "go",
+      "idle": 16764928.0,
+      "idle_services": [
+        {
+          "current": 7323648.0,
+          "anon": 6623232.0,
+          "file": 32768.0
+        },
+        {
+          "current": 9441280.0,
+          "anon": 8724480.0,
+          "file": 24576.0
+        }
+      ],
+      "observed_peak": 18636800,
+      "container_peaks": [
+        10285056,
+        11567104
+      ],
+      "recovery_1": 18989056,
+      "recovery_5": 18989056,
+      "cli_rss_kib": 8672,
+      "idle_samples": 576
+    },
+    {
+      "runtime": "rust",
+      "idle": 5128192.0,
+      "idle_services": [
+        {
+          "current": 2695168.0,
+          "anon": 1990656.0,
+          "file": 32768.0
+        },
+        {
+          "current": 2433024.0,
+          "anon": 1613824.0,
+          "file": 20480.0
+        }
+      ],
+      "observed_peak": 6443008,
+      "container_peaks": [
+        7311360,
+        6742016
+      ],
+      "recovery_1": 5185536,
+      "recovery_5": 5185536,
+      "cli_rss_kib": 10728,
+      "idle_samples": 576
+    }
+  ],
+  "rounds": 1
+}

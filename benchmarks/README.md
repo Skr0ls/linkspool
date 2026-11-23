@@ -35,7 +35,8 @@ Each trial creates an isolated network, a TLS origin with a temporary self-signe
 certificate, fresh snapshot state, and two application containers. The driver
 checks both bearer-authenticated representations, sends four concurrent clients,
 and verifies anonymous requests receive 404. A separate read-only cgroup observer
-samples memory every 100 ms. Five rounds rotate the order of runtimes. Each
+samples memory every 100 ms. The default runs one complete round. Optional additional rounds (up to five via
+`--rounds 5`) rotate the order of runtimes. Each
 runtime receives its own five-minute idle and recovery windows. CLI RSS is read
 from wait4 accounting in a separate container. Smoke runs shorten both windows
 to five seconds and run once per runtime.

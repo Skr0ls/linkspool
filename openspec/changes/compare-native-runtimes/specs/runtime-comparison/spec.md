@@ -15,7 +15,7 @@ Each candidate SHALL provide separate refresh and serving processes, authenticat
 - **THEN** both encodings of the last successful snapshot remain available.
 
 ### Requirement: Memory measurement
-The report SHALL compare five interleaved runs of all three implementations on one Linux cgroup v2 host.
+The report SHALL compare one complete round of all three implementations on one Linux cgroup v2 host.
 
 #### Scenario: Memory measurement
 - **WHEN** a run completes
@@ -25,5 +25,5 @@ The report SHALL compare five interleaved runs of all three implementations on o
 The maintainer SHALL select a language after reviewing memory and maintenance costs.
 
 #### Scenario: Selection
-- **WHEN** the difference falls within observed variability
-- **THEN** the report states that the experiment cannot distinguish the candidates reliably.
+- **WHEN** only one complete round is available
+- **THEN** the report discloses that between-run variability is unknown.

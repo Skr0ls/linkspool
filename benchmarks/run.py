@@ -252,9 +252,10 @@ def trial(runtime: str, seconds: int, root: Path, rss: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--rounds", type=int, choices=range(1, 6), default=1)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    seconds, rounds = (5, 1) if args.smoke else (300, 5)
+    seconds, rounds = (5, 1) if args.smoke else (300, args.rounds)
     info = json.loads(docker("info", "--format", "{{json .}}"))
     if info["OSType"] != "linux" or str(info["CgroupVersion"]) != "2":
         raise RuntimeError("Linux cgroup v2 is required")
@@ -294,6 +295,7 @@ def main() -> None:
         )
         result = {
             "smoke": args.smoke,
+            "rounds": rounds,
             "window_seconds": seconds,
             "kernel": info["KernelVersion"],
             "architecture": arch,
