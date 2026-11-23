@@ -1,8 +1,6 @@
-use curl::easy::Easy;
+use liberty_converter::fetch::{decode_json_bytes, download};
 use liberty_converter::{convert_profiles, encode_links, Format, ProfileEvent};
 use serde_json::Value;
-use std::cell::Cell;
-use std::collections::HashMap;
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -10,9 +8,7 @@ use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::time::{Duration, Instant};
 
-const LIMIT: usize = 10 * 1024 * 1024;
 const USAGE: &str = "usage: liberty-converter [-h] [--version] (--url URL | --input INPUT)\n                         [--output OUTPUT] [--format {plain,base64}]\n                         [--user-agent USER_AGENT] [--strict]";
 const HELP: &str = "Convert Liberty Xray JSON to Shadowrocket-compatible URI lists\n\noptions:\n  -h, --help            show this help message and exit\n  --version             show program's version number and exit\n  --url URL             HTTPS subscription endpoint\n  --input INPUT         Local Xray JSON file\n  --output, -o OUTPUT   Output file (default: liberty.txt)\n  --format {plain,base64}\n                        Output encoding (default: plain)\n  --user-agent USER_AGENT\n                        HTTP User-Agent\n  --strict              Fail if any profile is skipped";
 
@@ -92,87 +88,6 @@ fn parse_args() -> Result<Option<Options>, String> {
     Ok(Some(opts))
 }
 
-fn download(url: &str, user_agent: &str) -> Result<Vec<u8>, String> {
-    let mut current = url.to_owned();
-    let deadline = Instant::now() + Duration::from_secs(30);
-    let mut visited = HashMap::<String, usize>::new();
-    loop {
-        if !current.starts_with("https://") {
-            return Err("Only HTTPS subscription URLs are accepted".into());
-        }
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        if remaining.is_zero() {
-            return Err("Subscription request timed out".into());
-        }
-        let mut easy = Easy::new();
-        easy.url(&current).map_err(|e| e.to_string())?;
-        easy.useragent(user_agent).map_err(|e| e.to_string())?;
-        easy.timeout(remaining).map_err(|e| e.to_string())?;
-        if let Ok(cert) = env::var("SSL_CERT_FILE") {
-            easy.cainfo(Path::new(&cert)).map_err(|e| e.to_string())?;
-        }
-        let mut headers = curl::easy::List::new();
-        headers
-            .append("Accept: application/json")
-            .map_err(|e| e.to_string())?;
-        easy.http_headers(headers).map_err(|e| e.to_string())?;
-        let mut bytes = Vec::new();
-        let mut oversized = false;
-        let status = Cell::new(0u32);
-        let outcome = {
-            let mut transfer = easy.transfer();
-            transfer
-                .header_function(|header| {
-                    if header.starts_with(b"HTTP/") {
-                        if let Some(code) = header
-                            .split(|b| b.is_ascii_whitespace())
-                            .nth(1)
-                            .and_then(|value| std::str::from_utf8(value).ok())
-                            .and_then(|value| value.parse().ok())
-                        {
-                            status.set(code);
-                        }
-                    }
-                    true
-                })
-                .map_err(|e| e.to_string())?;
-            transfer
-                .write_function(|chunk| {
-                    if !(200..300).contains(&status.get()) {
-                        return Ok(0);
-                    }
-                    if bytes.len() + chunk.len() > LIMIT {
-                        oversized = true;
-                        return Ok(0);
-                    }
-                    bytes.extend_from_slice(chunk);
-                    Ok(chunk.len())
-                })
-                .map_err(|e| e.to_string())?;
-            transfer.perform()
-        };
-        let status = easy.response_code().map_err(|e| e.to_string())?;
-        if [301, 302, 303, 307, 308].contains(&status) {
-            if let Some(next) = easy.redirect_url().map_err(|e| e.to_string())? {
-                if visited.get(next).copied().unwrap_or(0) >= 4 || visited.len() >= 10 {
-                    return Err("Subscription redirect limit exceeded".into());
-                }
-                *visited.entry(next.to_owned()).or_default() += 1;
-                current = next.to_owned();
-                continue;
-            }
-        }
-        if status != 0 && !(200..300).contains(&status) {
-            return Err(format!("Subscription request failed: HTTP {status}"));
-        }
-        if oversized {
-            return Err("Subscription exceeds 10 MiB".into());
-        }
-        outcome.map_err(|e| format!("Subscription request failed: {e}"))?;
-        return Ok(bytes);
-    }
-}
-
 fn write_atomic(path: &Path, content: &[u8]) -> Result<PathBuf, String> {
     let parent = path
         .parent()
@@ -201,69 +116,6 @@ fn write_atomic(path: &Path, content: &[u8]) -> Result<PathBuf, String> {
         }
     }
     Err("Could not create temporary output".into())
-}
-
-// Match json.loads(bytes): detect a BOM or the zero-byte pattern in the first
-// four bytes, then decode UTF-8, UTF-16, or UTF-32 before parsing JSON.
-fn decode_json_bytes(bytes: &[u8]) -> Result<String, String> {
-    let (data, width, little) = if bytes.starts_with(&[0, 0, 0xfe, 0xff]) {
-        (&bytes[4..], 4, false)
-    } else if bytes.starts_with(&[0xff, 0xfe, 0, 0]) {
-        (&bytes[4..], 4, true)
-    } else if bytes.starts_with(&[0xef, 0xbb, 0xbf]) {
-        (&bytes[3..], 1, false)
-    } else if bytes.starts_with(&[0xfe, 0xff]) {
-        (&bytes[2..], 2, false)
-    } else if bytes.starts_with(&[0xff, 0xfe]) {
-        (&bytes[2..], 2, true)
-    } else if bytes.len() >= 4 && bytes[..3] == [0, 0, 0] {
-        (bytes, 4, false)
-    } else if bytes.len() >= 4 && bytes[1..4] == [0, 0, 0] {
-        (bytes, 4, true)
-    } else if bytes.len() >= 2 && bytes[0] == 0 {
-        (bytes, 2, false)
-    } else if bytes.len() >= 2 && bytes[1] == 0 {
-        (bytes, 2, true)
-    } else {
-        (bytes, 1, false)
-    };
-    match width {
-        1 => String::from_utf8(data.to_vec()).map_err(|e| e.to_string()),
-        2 => {
-            let chunks = data.chunks_exact(2);
-            if !chunks.remainder().is_empty() {
-                return Err("Invalid UTF-16 input".into());
-            }
-            let words: Vec<u16> = chunks
-                .map(|c| {
-                    if little {
-                        u16::from_le_bytes([c[0], c[1]])
-                    } else {
-                        u16::from_be_bytes([c[0], c[1]])
-                    }
-                })
-                .collect();
-            String::from_utf16(&words).map_err(|e| e.to_string())
-        }
-        4 => {
-            let chunks = data.chunks_exact(4);
-            if !chunks.remainder().is_empty() {
-                return Err("Invalid UTF-32 input".into());
-            }
-            chunks
-                .map(|c| {
-                    let raw = [c[0], c[1], c[2], c[3]];
-                    let code = if little {
-                        u32::from_le_bytes(raw)
-                    } else {
-                        u32::from_be_bytes(raw)
-                    };
-                    char::from_u32(code).ok_or_else(|| "Invalid UTF-32 input".to_owned())
-                })
-                .collect()
-        }
-        _ => Err("Unsupported JSON encoding".into()),
-    }
 }
 
 fn run(opts: Options) -> Result<(), String> {
@@ -317,6 +169,18 @@ fn run(opts: Options) -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
+    if env::args().nth(1).as_deref() == Some("__refresh-fetch") {
+        return ExitCode::from(env::args().nth(2).map_or(1, |path| {
+            liberty_converter::refresh::fetch_child(Path::new(&path))
+        }));
+    }
+    if env::args().nth(1).as_deref() == Some("refresh") {
+        if env::args().count() != 2 {
+            eprintln!("unrecognized refresh arguments");
+            return ExitCode::from(2);
+        }
+        return liberty_converter::refresh::run(Default::default());
+    }
     if env::args().nth(1).as_deref() == Some("token-admin") {
         let args: Vec<_> = env::args().skip(2).collect();
         return ExitCode::from(liberty_converter::token_admin::run(

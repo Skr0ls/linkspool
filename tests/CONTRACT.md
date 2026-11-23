@@ -25,6 +25,14 @@ For the Rust state and token tests, run `cargo build --examples` and set
 `LIBERTY_TOKEN_ADMIN=target/debug/examples/token_admin_adapter` and
 `LIBERTY_STATE_ADAPTER=target/debug/examples/state_adapter`. The latter enables
 snapshot/status round trips and Python/Rust advisory-lock contention checks.
+Set `LIBERTY_REFRESH=target/debug/examples/refresh_adapter` to run the Rust
+worker contracts. These include real 30-second timeout and 5/15-second retry
+checks, so the worker tests take about one minute.
+
+For a failed origin DNS lookup, the refresh child performs a second typed system
+lookup to distinguish temporary failures from permanent ones. The second lookup
+can differ from the original result if DNS changes. Proxy-resolution errors do
+not trigger this probe and their temporary/permanent distinction remains unknown.
 
 The current external tests cover corpus bytes, file mode, strict and malformed
 input, subscription wire responses, metrics, token administration, and last-good
