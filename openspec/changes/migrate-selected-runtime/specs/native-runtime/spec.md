@@ -14,6 +14,14 @@ The library SHALL preserve observable conversion and skip semantics with documen
 - **WHEN** an intentional correction changes Python output
 - **THEN** the specification records the old and corrected behavior with a regression case.
 
+#### Scenario: HTTPS redirect downgrade is rejected
+- **WHEN** an HTTPS subscription redirects to an HTTP URL
+- **THEN** the Rust CLI rejects the redirect without contacting the HTTP origin or replacing the output.
+
+The pinned Python CLI follows this downgrade. The Rust CLI intentionally rejects
+it to enforce the HTTPS redirect policy. `tests/test_external_cli_https.py`
+exercises both the Python behavior and the Rust rejection against local origins.
+
 ### Requirement: Cutover
 The migration SHALL retain the last working Python revision in an archive branch.
 
