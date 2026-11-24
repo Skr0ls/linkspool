@@ -13,7 +13,7 @@ x-app: &app
 services:
   refresh:
     <<: *app
-    command: [python, -m, liberty_converter.refresh]
+    command: [liberty-converter, refresh]
     restart: unless-stopped
     stop_grace_period: 35s
     environment:
@@ -29,14 +29,7 @@ services:
 
   subscription:
     <<: *app
-    command:
-      - gunicorn
-      - --bind=0.0.0.0:8080
-      - --workers=1
-      - --threads=4
-      - --worker-connections=64
-      - --log-level=critical
-      - liberty_converter.serving:application
+    command: [liberty-converter, serve]
     restart: unless-stopped
     environment:
       STALE_AFTER_SECONDS: "${STALE_AFTER_SECONDS:-7200}"
@@ -48,7 +41,7 @@ services:
   token-admin:
     <<: *app
     profiles: [tools]
-    entrypoint: [python, -m, liberty_converter.tokens]
+    entrypoint: [liberty-converter, token-admin]
     environment:
       SUBSCRIPTION_DOMAIN: "${SUBSCRIPTION_DOMAIN:?Set the public subscription hostname}"
     network_mode: none

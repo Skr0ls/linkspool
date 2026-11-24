@@ -1,8 +1,8 @@
 **
-!pyproject.toml
-!README.md
-!LICENSE
+!Cargo.toml
+!Cargo.lock
 !src/
 !src/**
+src/liberty_converter/
 **/__pycache__/
 **/*.pyc

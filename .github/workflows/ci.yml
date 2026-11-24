@@ -81,5 +81,5 @@ jobs:
           LIBERTY_SERVER: ${{ github.workspace }}/target/debug/examples/serve_adapter
         run: python -m unittest discover -s tests
 
-      - name: Build staged release image
-        run: docker build -f Dockerfile.rust -t liberty-converter-rust:ci .
+      - name: Build default release image
+        run: docker build -t liberty-converter-rust:ci .

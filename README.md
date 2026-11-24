@@ -8,30 +8,22 @@ and other clients that accept proxy URIs.
 
 ## Requirements
 
-- Python 3.9+
-- No third-party runtime dependencies
+- Rust 1.92 or newer and Cargo
+- libcurl development libraries and a C toolchain when building from source
 - macOS, Linux, Windows
 
 ## Install
 
-Run once without installing:
+Install the command from a checkout:
 
 ```bash
-uvx --from . liberty-converter --help
+cargo install --locked --path .
 ```
 
-Install the `liberty-converter` command into an isolated environment:
+Alternatively, run it directly from a checkout:
 
 ```bash
-pipx install .
-# or
-uv tool install .
-```
-
-From a checkout without installing:
-
-```bash
-python -m liberty_converter --help
+cargo run --locked --release -- --help
 ```
 
 ## Usage
@@ -106,25 +98,23 @@ VLESS URI and import it from the clipboard.
 
 ## Use as a library
 
-Install the package from the checkout with `python -m pip install .`. The
-library accepts decoded Xray profiles and keeps network requests, file writes,
-and publication decisions with the caller.
+Add this checkout as a Cargo path dependency. The library accepts decoded Xray
+profiles and keeps network requests, file writes, and publication decisions
+with the caller. Add `serde_json` to the caller's dependencies to parse JSON.
 
-```python
-import json
-from pathlib import Path
+```rust
+use liberty_converter::{convert_profiles, encode_links, Format};
+use serde_json::Value;
 
-from liberty_converter import convert_profiles, encode_links
-
-profiles = json.loads(Path("profiles.json").read_text(encoding="utf-8"))
-links, skipped = convert_profiles(profiles)
-subscription = encode_links(links, "base64")
+let profiles: Vec<Value> = serde_json::from_str(&std::fs::read_to_string("profiles.json")?)?;
+let conversion = convert_profiles(&profiles);
+let subscription = encode_links(&conversion.links, Format::Base64);
 ```
 
-`convert_profiles` returns links in source order and a list of
-`(profile_name, reason)` pairs for profiles it skipped. The caller decides
-whether to accept a partial or empty result. `encode_links` returns a string in
-`plain` or `base64` format and raises `ConversionError` for an unsupported format.
+`convert_profiles` returns a `Conversion` containing links in source order and
+`skipped` `(profile_name, reason)` pairs. The caller decides whether to accept a
+partial or empty result. `encode_links` returns a string using `Format::Plain`
+or `Format::Base64`.
 
 ## Subscription server
 
@@ -168,19 +158,25 @@ secret file and run `docker compose up -d --force-recreate refresh`. Keep the
 named volumes to retain published data, client credentials, and certificates
 across upgrades.
 
-For an isolated, headless Rust staging deployment, configure a synthetic
-upstream and use a separate Compose project. Start only the refresh and
-subscription services, and include the staging override on each operator command:
+For an isolated, headless deployment, configure a synthetic upstream and use a
+separate Compose project. Start only the refresh and subscription services:
 
 ```bash
-docker compose -p liberty-rust-stage -f compose.yaml -f compose.rust.yaml up -d --build refresh subscription
-docker compose -p liberty-rust-stage -f compose.yaml -f compose.rust.yaml run --rm -T token-admin issue test-device --format plain
+docker compose -p liberty-rust-stage up -d --build refresh subscription
+docker compose -p liberty-rust-stage run --rm -T token-admin issue test-device --format plain
 ```
 
-The default Compose configuration continues to use Python. The Rust staging
-image uses the same service names, network layout, secrets, and state paths.
 This headless setup leaves Caddy stopped and the subscription reachable only
 from the staging project's serving network.
+
+The previous Python runtime is retained at `archive/python-runtime` (commit
+`719f8a66b325fc3c18dff990b7af5b6f68c97aae`). For rollback, use that revision's
+Compose configuration with the same project name and volumes. For example,
+check out the commit in a separate worktree, copy the deployment `.env` there,
+and run `docker compose -p YOUR_PROJECT up -d --build` from that worktree.
+Keep the URL secret outside the checkout at its configured absolute path. The
+upgrade and rollback rehearsal is documented in
+[benchmarks/MIGRATION.md](benchmarks/MIGRATION.md).
 
 ### Caddy and TLS
 
@@ -266,25 +262,33 @@ the last successful publication.
 ## Development
 
 ```bash
+cargo fmt --check
+cargo test --locked
+cargo build --locked --all-targets
+
+# Python is retained as the compatibility oracle and test driver.
 python -m venv .venv
 . .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,server]"
 
 ruff check .
 ruff format --check .
 pytest
 ```
 
+The full suite requires Python 3.10 or newer for Gunicorn. Python 3.9 can run
+the remaining reference tests with `pip install -e ".[dev]"`; see the
+[contract test instructions](tests/CONTRACT.md).
+
 Layout:
 
 ```text
-src/liberty_converter/   package (convert, fetch, output, cli)
-tests/                   unit tests and sanitized fixtures
+src/*.rs                 Rust conversion, CLI and service implementation
+src/liberty_converter/   Python reference implementation for compatibility tests
+tests/                   shared contracts and sanitized fixtures
 ```
 
-`convert.py` is pure: it takes parsed Xray outbounds and returns URIs.
-`fetch.py` performs all input I/O, `output.py` handles encoding and atomic
-writes, and `cli.py` wires them together.
+The Rust library keeps conversion and encoding separate from network and file I/O.
 
 Never commit real hosts, UUIDs, keys, subscription URLs or generated lists.
 

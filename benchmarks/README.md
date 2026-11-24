@@ -17,14 +17,17 @@ git worktree add --detach ../liberty-bench-go 7d992f4
 git worktree add --detach ../liberty-bench-rust 3af0842
 docker build -t liberty-exp-go:local ../liberty-bench-go/native
 docker build -t liberty-exp-rust:local ../liberty-bench-rust/native
-docker build -t liberty-exp-python:local .
+reference_dir=$(mktemp -d /tmp/liberty-python-reference.XXXXXX)
+git archive 719f8a66b325fc3c18dff990b7af5b6f68c97aae | tar -x -C "$reference_dir"
+docker build -t liberty-exp-python:local "$reference_dir"
 python3 benchmarks/run.py --smoke --output benchmarks/smoke.json
 python3 benchmarks/run.py --output benchmarks/results.json
 python3 benchmarks/report.py benchmarks/results.json > benchmarks/RESULTS.md
 ```
 
-To regenerate the oracle, run `PYTHONPATH=src python3 benchmarks/generate_fixtures.py`
-with the reference Python checkout. Build the Go binary with `go build` in its
+To regenerate the oracle from the migration checkout using the archived reference
+created above, run `PYTHONPATH="$reference_dir/src" python3 benchmarks/generate_fixtures.py`.
+Build the Go binary with `go build` in its
 native module and the Rust binary with `cargo build --locked --release` in its
 native crate. Run `python3 benchmarks/check_candidate.py /path/to/binary` for
 each. The malformed input cases are measured only for compatibility.
@@ -32,7 +35,7 @@ each. The malformed input cases are measured only for compatibility.
 To measure the complete Rust release image using the same workload and windows:
 
 ```sh
-docker build -f Dockerfile.rust -t liberty-production-rust:local .
+docker build -t liberty-production-rust:local .
 python3 benchmarks/run.py --runtime rust-production --output benchmarks/migration-results.json
 python3 benchmarks/report.py benchmarks/migration-results.json
 ```
@@ -64,5 +67,5 @@ own containers and network.
 Production Python retains its fetch subprocess, token index, quality gates and
 Gunicorn worker. The native candidates implement the shared workload, fixed
 benchmark tokens and atomic snapshot replacement. The corpus measures one
-distribution of protocols on one host. Repeat the benchmark after implementing
-the complete production contract.
+distribution of protocols on one host. The completed production release
+measurement is recorded in [MIGRATION.md](MIGRATION.md).

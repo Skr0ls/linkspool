@@ -38,7 +38,7 @@ To reproduce, run from the migration checkout with Docker, OpenSSL and Python 3:
 reference_dir=$(mktemp -d /tmp/liberty-python-reference.XXXXXX)
 git archive 719f8a66b325fc3c18dff990b7af5b6f68c97aae | tar -x -C "$reference_dir"
 docker build -t liberty-reference-719f8a6:local "$reference_dir"
-docker build -f Dockerfile.rust -t liberty-production-rust:local .
+docker build -t liberty-production-rust:local .
 python3 benchmarks/migration_compat.py prepare /tmp/liberty-migration-rehearsal
 python3 benchmarks/migration_compat.py finish /tmp/liberty-migration-rehearsal
 ```
@@ -69,4 +69,4 @@ architecture and Docker version, but the baseline was not rerun alongside the
 release. Each result is one round, so variation is not established. See
 `README.md` for the measurement boundaries and reproduction command.
 
-The default deployment remains unchanged pending the separate cutover step.
+The default deployment now uses the Rust release.
