@@ -75,7 +75,7 @@ class RefreshNetworkFailureTests(unittest.TestCase):
                             with self.context.wrap_socket(connection, server_side=True) as tls:
                                 tls.settimeout(5)
                                 tls.recv(16384)
-                        except ssl.SSLError:
+                        except (ssl.SSLError, ConnectionResetError):
                             if trusted:
                                 raise
             except BaseException as error:

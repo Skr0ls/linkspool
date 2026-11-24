@@ -13,6 +13,7 @@ import unittest
 from contextlib import suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.request import HTTPRedirectHandler
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "benchmarks" / "fixtures" / "initial.json"
@@ -114,7 +115,8 @@ class CliHttpsTests(unittest.TestCase):
             threading.Thread(target=server.serve_forever, daemon=True).start()
             self.addCleanup(server.server_close)
             self.addCleanup(server.shutdown)
-            command = shlex.split(os.environ.get("LIBERTY_CLI", "")) or [
+            candidate = shlex.split(os.environ.get("LIBERTY_CLI", ""))
+            command = candidate or [
                 sys.executable,
                 "-m",
                 "liberty_converter.cli",
@@ -154,7 +156,13 @@ class CliHttpsTests(unittest.TestCase):
                     capture_output=True,
                     timeout=10,
                 )
-                self.assertEqual(result.returncode, 0, result.stderr)
+                if path == "/redirect-308" and not (
+                    candidate or hasattr(HTTPRedirectHandler, "http_error_308")
+                ):
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn(b"HTTP 308", result.stderr)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(output.read_bytes(), previous)
             for path, message in (
                 ("/missing", b"HTTP 404"),

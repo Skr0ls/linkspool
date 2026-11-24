@@ -80,12 +80,14 @@ fn download_inner(
         easy.http_headers(headers).map_err(|e| e.to_string())?;
         let mut bytes = Vec::new();
         let mut oversized = false;
+        let mut location = None;
         let status = Cell::new(0u32);
         let outcome = {
             let mut transfer = easy.transfer();
             transfer
                 .header_function(|header| {
                     if header.starts_with(b"HTTP/") {
+                        location = None;
                         if let Some(code) = header
                             .split(|b| b.is_ascii_whitespace())
                             .nth(1)
@@ -93,6 +95,10 @@ fn download_inner(
                             .and_then(|value| value.parse().ok())
                         {
                             status.set(code);
+                        }
+                    } else if let Some(index) = header.iter().position(|byte| *byte == b':') {
+                        if location.is_none() && header[..index].eq_ignore_ascii_case(b"location") {
+                            location = Some(header[index + 1..].to_vec());
                         }
                     }
                     true
@@ -115,12 +121,24 @@ fn download_inner(
         };
         let status = easy.response_code().map_err(|e| e.to_string())?;
         if [301, 302, 303, 307, 308].contains(&status) {
-            if let Some(next) = easy.redirect_url().map_err(|e| e.to_string())? {
-                if visited.get(next).copied().unwrap_or(0) >= 4 || visited.len() >= 10 {
+            let next = easy
+                .redirect_url()
+                .map_err(|e| e.to_string())?
+                .map(str::to_owned)
+                .or_else(|| {
+                    if outcome.as_ref().is_err_and(|error| !error.is_write_error()) {
+                        return None;
+                    }
+                    let base = url::Url::parse(&current).ok()?;
+                    let location = std::str::from_utf8(location.as_deref()?).ok()?.trim();
+                    base.join(location).ok().map(String::from)
+                });
+            if let Some(next) = next {
+                if visited.get(&next).copied().unwrap_or(0) >= 4 || visited.len() >= 10 {
                     return Err("Subscription redirect limit exceeded".into());
                 }
-                *visited.entry(next.to_owned()).or_default() += 1;
-                current = next.to_owned();
+                *visited.entry(next.clone()).or_default() += 1;
+                current = next;
                 continue;
             }
         }
