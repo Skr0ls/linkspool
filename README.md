@@ -121,7 +121,9 @@ can receive it in different formats.
 ### Deploy with Docker Compose
 
 1. Point the public DNS name at the host and make TCP ports 80 and 443 reachable
-   for Caddy. Caddy obtains and renews a trusted certificate over ACME.
+   for Caddy. Caddy obtains and renews a trusted certificate over ACME. If a
+   web server already handles HTTPS on this host, follow steps 2 and 3, then
+   [use your existing reverse proxy](#use-an-existing-reverse-proxy).
 2. Create a private directory and store the full upstream URL in a file outside
    the checkout. The file should contain only the URL on one line and have
    mode `0600`. In Bash or Zsh, you can read the URL without echoing it or
@@ -204,6 +206,49 @@ Caddyfile or changing the hostname, validate and recreate Caddy:
 docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
 docker compose up -d --force-recreate caddy
 ```
+
+### Use an existing reverse proxy
+
+Set `SUBSCRIPTION_DOMAIN` to a dedicated hostname served by your existing HTTPS
+proxy and configure the upstream secret as described above. For a proxy running
+directly on the Docker host, create `compose.override.yaml` beside `compose.yaml`
+and choose an available loopback port:
+
+```yaml
+services:
+  subscription:
+    ports:
+      - "127.0.0.1:18080:8080"
+```
+
+Start the two application services explicitly on first install and on upgrades:
+
+```bash
+docker compose up -d --build refresh subscription
+```
+
+In the HTTPS virtual host for that domain, forward only subscription GET
+requests. For example, place these directives inside an existing Nginx TLS
+`server` block:
+
+```nginx
+access_log off;
+location ~ "^/sub(/[A-Za-z0-9_-]{43})?$" {
+    if ($request_method != GET) { return 404; }
+    proxy_pass http://127.0.0.1:18080;
+}
+location / { return 404; }
+```
+
+The request path can contain a credential. Keep paths and Authorization headers
+out of proxy logs and tracing. If your proxy also runs in Docker, attach it to
+Linkspool's `<project>_serving` network in the proxy's Compose configuration
+(as an external network). Skip the port override and use `subscription:8080` as
+the upstream address.
+
+After reloading the proxy, `GET /metrics` on the public hostname should return
+404. Issue a test credential using the commands below and verify that its HTTPS
+URL returns the subscription after the first successful refresh.
 
 ### Issue and rotate a subscription link
 
