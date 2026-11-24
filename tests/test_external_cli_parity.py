@@ -46,6 +46,21 @@ class CliParityTests(unittest.TestCase):
                 expected = subprocess.run(reference + args, env=env, capture_output=True)
                 actual = subprocess.run(command + args, env=env, capture_output=True)
                 expected_stdout, expected_stderr = expected.stdout, expected.stderr
+                if os.environ.get("LIBERTY_CLI"):
+                    # The Rust release has its own command name and format-focused help.
+                    old = b"liberty-converter"
+                    expected_stdout = (
+                        expected_stdout.replace(old, b"linkspool")
+                        .replace(b"\n                         [", b"\n                 [")
+                        .replace(
+                            b"Convert Liberty Xray JSON to Shadowrocket-compatible URI lists",
+                            b"Convert Xray outbound JSON to VLESS, Shadowsocks, and Hysteria 2 "
+                            b"URI lists in plain text or Base64",
+                        )
+                    )
+                    expected_stderr = expected_stderr.replace(old, b"linkspool").replace(
+                        b"\n                         [", b"\n                 ["
+                    )
                 if os.environ.get("LIBERTY_CLI") and sys.version_info < (3, 13):
                     expected_stdout = expected_stdout.replace(
                         b"  --output OUTPUT, -o OUTPUT\n                        Output file",

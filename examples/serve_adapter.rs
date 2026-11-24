@@ -1,6 +1,6 @@
 //! Isolated paths and bind address for the external HTTP contract suite.
 
-use liberty_converter::serve::{run, Paths};
+use linkspool::serve::{run, Paths};
 use std::{env, net::SocketAddr, path::Path, process::ExitCode};
 
 fn main() -> ExitCode {

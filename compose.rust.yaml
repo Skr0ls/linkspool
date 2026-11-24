@@ -1,13 +1,13 @@
 # Retained for the migration rehearsal's isolated image tag.
 services:
   refresh:
-    image: ${COMPOSE_PROJECT_NAME:-liberty-converter}-rust:local
-    command: [liberty-converter, refresh]
+    image: ${COMPOSE_PROJECT_NAME:-linkspool}-rust:local
+    command: [linkspool, refresh]
 
   subscription:
-    image: ${COMPOSE_PROJECT_NAME:-liberty-converter}-rust:local
-    command: [liberty-converter, serve]
+    image: ${COMPOSE_PROJECT_NAME:-linkspool}-rust:local
+    command: [linkspool, serve]
 
   token-admin:
-    image: ${COMPOSE_PROJECT_NAME:-liberty-converter}-rust:local
-    entrypoint: [liberty-converter, token-admin]
+    image: ${COMPOSE_PROJECT_NAME:-linkspool}-rust:local
+    entrypoint: [linkspool, token-admin]

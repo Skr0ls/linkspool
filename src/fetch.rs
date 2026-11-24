@@ -16,6 +16,8 @@ pub enum FailureKind {
     Timeout,
 }
 
+pub const DEFAULT_USER_AGENT: &str = "Happ/1.0";
+
 pub fn download(url: &str, user_agent: &str) -> Result<Vec<u8>, String> {
     download_inner(url, user_agent, &mut FailureKind::Permanent, false)
 }

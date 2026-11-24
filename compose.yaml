@@ -1,5 +1,5 @@
 x-app: &app
-  image: ${COMPOSE_PROJECT_NAME:-liberty-converter}-app:local
+  image: ${COMPOSE_PROJECT_NAME:-linkspool}-app:local
   build:
     context: .
     args:
@@ -13,10 +13,11 @@ x-app: &app
 services:
   refresh:
     <<: *app
-    command: [liberty-converter, refresh]
+    command: [linkspool, refresh]
     restart: unless-stopped
     stop_grace_period: 35s
     environment:
+      UPSTREAM_USER_AGENT: "${UPSTREAM_USER_AGENT:-Happ/1.0}"
       REFRESH_INTERVAL_SECONDS: "${REFRESH_INTERVAL_SECONDS:-1800}"
       STALE_AFTER_SECONDS: "${STALE_AFTER_SECONDS:-7200}"
       MAX_CONVERSION_ERRORS: "${MAX_CONVERSION_ERRORS:-0}"
@@ -29,7 +30,7 @@ services:
 
   subscription:
     <<: *app
-    command: [liberty-converter, serve]
+    command: [linkspool, serve]
     restart: unless-stopped
     environment:
       STALE_AFTER_SECONDS: "${STALE_AFTER_SECONDS:-7200}"
@@ -41,7 +42,7 @@ services:
   token-admin:
     <<: *app
     profiles: [tools]
-    entrypoint: [liberty-converter, token-admin]
+    entrypoint: [linkspool, token-admin]
     environment:
       SUBSCRIPTION_DOMAIN: "${SUBSCRIPTION_DOMAIN:?Set the public subscription hostname}"
     network_mode: none

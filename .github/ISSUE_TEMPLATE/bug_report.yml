@@ -13,7 +13,7 @@ body:
       label: What happened
       description: Actual behaviour, including the exact command and error output.
       placeholder: |
-        $ liberty-converter --input sub.json
+        $ linkspool --input sub.json
         [SKIP] Node: Unsupported transport: ws
     validations:
       required: true
@@ -36,8 +36,8 @@ body:
     id: version
     attributes:
       label: Converter version
-      description: Output of `liberty-converter --version`.
-      placeholder: liberty-converter 0.1.0
+      description: Output of `linkspool --version`.
+      placeholder: linkspool 0.1.0
     validations:
       required: true
   - type: input

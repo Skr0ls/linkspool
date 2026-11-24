@@ -168,17 +168,17 @@ def trial(runtime: str, seconds: int, root: Path, rss: Path) -> dict[str, Any]:
                 "-e",
                 f"REFRESH_INTERVAL_SECONDS={interval}",
                 image,
-                "liberty-converter",
+                "linkspool",
                 "refresh",
             )
             serve = start(
                 *serve_args,
                 *mount(directory / "clients", "/var/lib/liberty/tokens/clients.json"),
                 image,
-                "liberty-converter",
+                "linkspool",
                 "serve",
             )
-            cmd = ["liberty-converter", "--input", "/fixtures/initial.json", "--output", "/tmp/out"]
+            cmd = ["linkspool", "--input", "/fixtures/initial.json", "--output", "/tmp/out"]
         else:
             refresh = start(
                 *upstream_args,

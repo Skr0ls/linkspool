@@ -1,16 +1,16 @@
 # Roadmap
 
 Roadmap items live in the issue tracker; this file is only a map.
-The tracking epic is [#12](https://github.com/Skr0ls/liberty-converter/issues/12).
+The tracking epic is [#12](https://github.com/Skr0ls/linkspool/issues/12).
 
 ## Goal
 
-Keep one HTTPS subscription URL per client. When Liberty changes an address,
+Keep one HTTPS subscription URL per client. When the upstream changes an address,
 port or credential, the next successful converter run publishes the new node
 details, and Shadowrocket and Throne pick them up on their next refresh.
 
 ```text
-Liberty VPN subscription (Xray JSON)
+Upstream subscription (Xray JSON)
   -> scheduled fetch and Python CLI conversion
   -> validation and atomic publication of the latest usable URI list
   -> authenticated HTTPS endpoint
@@ -21,32 +21,32 @@ Liberty VPN subscription (Xray JSON)
 
 Prove generated URIs work in real clients before automating delivery.
 
-- [#1](https://github.com/Skr0ls/liberty-converter/issues/1) Verify Hysteria 2 URI in Shadowrocket and Throne
+- [#1](https://github.com/Skr0ls/linkspool/issues/1) Verify Hysteria 2 URI in Shadowrocket and Throne
 
 ## v0.2 — Auto-refresh and HTTPS serving
 
-- [#2](https://github.com/Skr0ls/liberty-converter/issues/2) Scheduled refresh job with private secret, single-flight and bounded retries
-- [#3](https://github.com/Skr0ls/liberty-converter/issues/3) Validate candidate before promotion (protocols, skips, node-count drop)
-- [#4](https://github.com/Skr0ls/liberty-converter/issues/4) Atomic publication, last-good retention, 503 before first success
-- [#5](https://github.com/Skr0ls/liberty-converter/issues/5) Refresh metrics and stale-subscription alerting
-- [#6](https://github.com/Skr0ls/liberty-converter/issues/6) TLS reverse proxy and client authentication strategy
-- [#7](https://github.com/Skr0ls/liberty-converter/issues/7) Separate secrets and redact logs, artifacts and outputs
-- [#8](https://github.com/Skr0ls/liberty-converter/issues/8) Verify full-list HTTPS import (plain and Base64) in both clients
-- [#9](https://github.com/Skr0ls/liberty-converter/issues/9) End-to-end update cycle, invalid upstream and token revocation
+- [#2](https://github.com/Skr0ls/linkspool/issues/2) Scheduled refresh job with private secret, single-flight and bounded retries
+- [#3](https://github.com/Skr0ls/linkspool/issues/3) Validate candidate before promotion (protocols, skips, node-count drop)
+- [#4](https://github.com/Skr0ls/linkspool/issues/4) Atomic publication, last-good retention, 503 before first success
+- [#5](https://github.com/Skr0ls/linkspool/issues/5) Refresh metrics and stale-subscription alerting
+- [#6](https://github.com/Skr0ls/linkspool/issues/6) TLS reverse proxy and client authentication strategy
+- [#7](https://github.com/Skr0ls/linkspool/issues/7) Separate secrets and redact logs, artifacts and outputs
+- [#8](https://github.com/Skr0ls/linkspool/issues/8) Verify full-list HTTPS import (plain and Base64) in both clients
+- [#9](https://github.com/Skr0ls/linkspool/issues/9) End-to-end update cycle, invalid upstream and token revocation
 
-Working order: [#2](https://github.com/Skr0ls/liberty-converter/issues/2) ->
-[#3](https://github.com/Skr0ls/liberty-converter/issues/3) ->
-[#4](https://github.com/Skr0ls/liberty-converter/issues/4) ->
-[#6](https://github.com/Skr0ls/liberty-converter/issues/6) ->
-[#8](https://github.com/Skr0ls/liberty-converter/issues/8) ->
-[#9](https://github.com/Skr0ls/liberty-converter/issues/9), with
-[#5](https://github.com/Skr0ls/liberty-converter/issues/5) and
-[#7](https://github.com/Skr0ls/liberty-converter/issues/7) alongside.
+Working order: [#2](https://github.com/Skr0ls/linkspool/issues/2) ->
+[#3](https://github.com/Skr0ls/linkspool/issues/3) ->
+[#4](https://github.com/Skr0ls/linkspool/issues/4) ->
+[#6](https://github.com/Skr0ls/linkspool/issues/6) ->
+[#8](https://github.com/Skr0ls/linkspool/issues/8) ->
+[#9](https://github.com/Skr0ls/linkspool/issues/9), with
+[#5](https://github.com/Skr0ls/linkspool/issues/5) and
+[#7](https://github.com/Skr0ls/linkspool/issues/7) alongside.
 
 ## v0.3 — Additional protocols
 
-- [#10](https://github.com/Skr0ls/liberty-converter/issues/10) VLESS WS/TLS and XHTTP/TLS or XHTTP/REALITY support
-- [#11](https://github.com/Skr0ls/liberty-converter/issues/11) Evaluate BS/Auto composite profiles
+- [#10](https://github.com/Skr0ls/linkspool/issues/10) VLESS WS/TLS and XHTTP/TLS or XHTTP/REALITY support
+- [#11](https://github.com/Skr0ls/linkspool/issues/11) Evaluate BS/Auto composite profiles
 
 ## Already done
 

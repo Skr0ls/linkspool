@@ -1,7 +1,8 @@
 [package]
-name = "liberty-converter"
+name = "linkspool"
 version = "0.1.0"
 edition = "2021"
+repository = "https://github.com/Skr0ls/linkspool"
 license = "MIT"
 description = "Convert Xray outbound JSON to URI lists and serve automatically refreshed subscriptions"
 

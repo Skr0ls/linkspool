@@ -74,7 +74,7 @@ jobs:
 
       - name: Run shared contracts against Rust
         env:
-          LIBERTY_CLI: ${{ github.workspace }}/target/debug/liberty-converter
+          LIBERTY_CLI: ${{ github.workspace }}/target/debug/linkspool
           LIBERTY_TOKEN_ADMIN: ${{ github.workspace }}/target/debug/examples/token_admin_adapter
           LIBERTY_STATE_ADAPTER: ${{ github.workspace }}/target/debug/examples/state_adapter
           LIBERTY_REFRESH: ${{ github.workspace }}/target/debug/examples/refresh_adapter
@@ -82,4 +82,4 @@ jobs:
         run: python -m unittest discover -s tests
 
       - name: Build default release image
-        run: docker build -t liberty-converter-rust:ci .
+        run: docker build -t linkspool-rust:ci .

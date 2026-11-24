@@ -1,4 +1,4 @@
-# Xray subscription converter
+# Linkspool
 
 Convert Xray outbound JSON profiles into VLESS, Shadowsocks, and Hysteria 2
 URIs in source order. Output is a plain-text list or a Base64 encoding of that
@@ -32,7 +32,7 @@ cargo run --locked --release -- --help
 Convert a local Xray JSON file:
 
 ```bash
-liberty-converter \
+linkspool \
   --input profiles.json \
   --output "subscriptions/nodes.txt"
 ```
@@ -41,7 +41,7 @@ Fetch profiles from an HTTPS subscription URL:
 
 ```bash
 # Set SUBSCRIPTION_URL in your shell or secret manager.
-liberty-converter \
+linkspool \
   --url "$SUBSCRIPTION_URL" \
   --output "subscriptions/nodes.txt"
 ```
@@ -49,7 +49,7 @@ liberty-converter \
 Produce a Base64 subscription:
 
 ```bash
-liberty-converter \
+linkspool \
   --url "$SUBSCRIPTION_URL" \
   --format base64 \
   --output "subscriptions/nodes.b64"
@@ -58,7 +58,7 @@ liberty-converter \
 Fail instead of publishing a partial list:
 
 ```bash
-liberty-converter \
+linkspool \
   --input profiles.json \
   --output "subscriptions/nodes.txt" \
   --strict
@@ -98,7 +98,7 @@ profiles and keeps network requests, file writes, and publication decisions
 with the caller. Add `serde_json` to the caller's dependencies to parse JSON.
 
 ```rust
-use liberty_converter::{convert_profiles, encode_links, Format};
+use linkspool::{convert_profiles, encode_links, Format};
 use serde_json::Value;
 
 let profiles: Vec<Value> = serde_json::from_str(&std::fs::read_to_string("profiles.json")?)?;
@@ -128,8 +128,8 @@ can receive it in different formats.
    putting it in shell history:
 
    ```bash
-   install -d -m 700 "$HOME/.config/liberty-converter"
-   secret="$HOME/.config/liberty-converter/liberty-url.txt"
+   install -d -m 700 "$HOME/.config/linkspool"
+   secret="$HOME/.config/linkspool/liberty-url.txt"
    read -rs LIBERTY_URL
    (umask 077 && printf '%s\n' "$LIBERTY_URL" > "$secret")
    unset LIBERTY_URL
@@ -226,6 +226,9 @@ The command prints the URL and header separately. Choose the format and
 authentication after checking the installed client version.
 
 ### Refresh settings and monitoring
+
+Set `UPSTREAM_USER_AGENT` to override the HTTP User-Agent sent by the refresh
+worker. The default is `Happ/1.0`. For one-shot requests, use `--user-agent`.
 
 The default refresh interval is 30 minutes and the stale threshold is two
 hours. Set `REQUIRED_PROTOCOLS` to a comma-separated list of `vless`,

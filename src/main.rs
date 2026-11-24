@@ -1,5 +1,5 @@
-use liberty_converter::fetch::{decode_json_bytes, download};
-use liberty_converter::{convert_profiles, encode_links, Format, ProfileEvent};
+use linkspool::fetch::{decode_json_bytes, download, DEFAULT_USER_AGENT};
+use linkspool::{convert_profiles, encode_links, Format, ProfileEvent};
 use serde_json::Value;
 use std::env;
 use std::fs::{self, OpenOptions};
@@ -9,7 +9,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: liberty-converter [-h] [--version] (--url URL | --input INPUT)\n                         [--output OUTPUT] [--format {plain,base64}]\n                         [--user-agent USER_AGENT] [--strict]";
+const USAGE: &str = "usage: linkspool [-h] [--version] (--url URL | --input INPUT)\n                 [--output OUTPUT] [--format {plain,base64}]\n                 [--user-agent USER_AGENT] [--strict]";
 const HELP: &str = "Convert Xray outbound JSON to VLESS, Shadowsocks, and Hysteria 2 URI lists in plain text or Base64\n\noptions:\n  -h, --help            show this help message and exit\n  --version             show program's version number and exit\n  --url URL             HTTPS subscription endpoint\n  --input INPUT         Local Xray JSON file\n  --output, -o OUTPUT   Output file (default: liberty.txt)\n  --format {plain,base64}\n                        Output encoding (default: plain)\n  --user-agent USER_AGENT\n                        HTTP User-Agent\n  --strict              Fail if any profile is skipped";
 
 struct Options {
@@ -27,7 +27,7 @@ fn parse_args() -> Result<Option<Options>, String> {
         url: None,
         output: "liberty.txt".into(),
         format: Format::Plain,
-        user_agent: "Happ/1.0".into(),
+        user_agent: DEFAULT_USER_AGENT.into(),
         strict: false,
     };
     let mut args = env::args().skip(1);
@@ -56,7 +56,7 @@ fn parse_args() -> Result<Option<Options>, String> {
                 return Ok(None);
             }
             "--version" => {
-                println!("liberty-converter {}", env!("CARGO_PKG_VERSION"));
+                println!("linkspool {}", env!("CARGO_PKG_VERSION"));
                 return Ok(None);
             }
             "--strict" if inline.is_none() => opts.strict = true,
@@ -174,8 +174,7 @@ fn main() -> ExitCode {
             eprintln!("unrecognized serve arguments");
             return ExitCode::from(2);
         }
-        return match liberty_converter::serve::run(Default::default(), ([0, 0, 0, 0], 8080).into())
-        {
+        return match linkspool::serve::run(Default::default(), ([0, 0, 0, 0], 8080).into()) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("serve_failed: {error}");
@@ -184,22 +183,24 @@ fn main() -> ExitCode {
         };
     }
     if env::args().nth(1).as_deref() == Some("__refresh-fetch") {
-        return ExitCode::from(env::args().nth(2).map_or(1, |path| {
-            liberty_converter::refresh::fetch_child(Path::new(&path))
-        }));
+        return ExitCode::from(
+            env::args()
+                .nth(2)
+                .map_or(1, |path| linkspool::refresh::fetch_child(Path::new(&path))),
+        );
     }
     if env::args().nth(1).as_deref() == Some("refresh") {
         if env::args().count() != 2 {
             eprintln!("unrecognized refresh arguments");
             return ExitCode::from(2);
         }
-        return liberty_converter::refresh::run(Default::default());
+        return linkspool::refresh::run(Default::default());
     }
     if env::args().nth(1).as_deref() == Some("token-admin") {
         let args: Vec<_> = env::args().skip(2).collect();
-        return ExitCode::from(liberty_converter::token_admin::run(
+        return ExitCode::from(linkspool::token_admin::run(
             &args,
-            Path::new(liberty_converter::state::TOKENS),
+            Path::new(linkspool::state::TOKENS),
             &env::var("SUBSCRIPTION_DOMAIN").unwrap_or_default(),
         ));
     }
@@ -213,7 +214,7 @@ fn main() -> ExitCode {
             }
         },
         Err(error) => {
-            eprintln!("{USAGE}\nliberty-converter: error: {error}");
+            eprintln!("{USAGE}\nlinkspool: error: {error}");
             ExitCode::from(2)
         }
     }

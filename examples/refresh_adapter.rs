@@ -1,6 +1,6 @@
 //! Isolated-path adapter for refresh compatibility tests.
 
-use liberty_converter::refresh::{fetch_child, run, Paths};
+use linkspool::refresh::{fetch_child, run, Paths};
 use std::{env, path::Path, process::ExitCode};
 
 fn main() -> ExitCode {

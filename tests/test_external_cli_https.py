@@ -29,6 +29,9 @@ class Origin(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         type(self).agents.append(self.headers.get("User-Agent", ""))
+        if self.path == "/requires-agent" and self.agents[-1] != "Refresh Agent":
+            self.send_error(406)
+            return
         if self.path == "/downgraded":
             type(self).insecure_hits += 1
         if self.path == "/missing":
@@ -148,6 +151,19 @@ class CliHttpsTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(output.read_bytes(), (CORPUS.parent / "initial.plain").read_bytes())
             self.assertEqual(Origin.agents[-1], "Contract Agent")
+            if candidate:
+                secret = directory / "upstream-url"
+                secret.write_text(url + "/requires-agent")
+                worker = command + ["__refresh-fetch", str(secret)]
+                worker_env = env.copy()
+                worker_env.pop("UPSTREAM_USER_AGENT", None)
+                default = subprocess.run(worker, env=worker_env, capture_output=True)
+                self.assertEqual(default.returncode, 1)
+                self.assertEqual(Origin.agents[-1], "Happ/1.0")
+                worker_env["UPSTREAM_USER_AGENT"] = "Refresh Agent"
+                custom = subprocess.run(worker, env=worker_env, capture_output=True)
+                self.assertEqual(custom.returncode, 0)
+                self.assertEqual(custom.stdout, CORPUS.read_bytes())
             previous = output.read_bytes()
             if candidate:
                 result = subprocess.run(

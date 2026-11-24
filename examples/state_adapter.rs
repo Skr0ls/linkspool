@@ -1,6 +1,6 @@
 //! Exercise state interoperability from the external contract suite.
 
-use liberty_converter::state::{read_state, write_state, StateLock};
+use linkspool::state::{read_state, write_state, StateLock};
 use std::env;
 use std::io::{self, Write};
 use std::path::Path;

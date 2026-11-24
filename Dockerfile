@@ -12,5 +12,5 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && install -d -m 0700 -o "$APP_UID" -g "$APP_GID" \
         /var/lib/liberty/subscription /var/lib/liberty/tokens
-COPY --from=build /src/target/release/liberty-converter /usr/local/bin/liberty-converter
+COPY --from=build /src/target/release/linkspool /usr/local/bin/linkspool
 USER ${APP_UID}:${APP_GID}

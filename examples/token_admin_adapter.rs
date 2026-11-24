@@ -9,7 +9,7 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     };
     let args: Vec<_> = args.collect();
-    ExitCode::from(liberty_converter::token_admin::run(
+    ExitCode::from(linkspool::token_admin::run(
         &args,
         &Path::new(&directory).join("clients.json"),
         &env::var("SUBSCRIPTION_DOMAIN").unwrap_or_default(),

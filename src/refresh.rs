@@ -1,7 +1,7 @@
 //! Refresh the subscription independently of the HTTP serving process.
 
 use crate::convert_profiles;
-use crate::fetch::{decode_json_bytes, download_classified, FailureKind};
+use crate::fetch::{decode_json_bytes, download_classified, FailureKind, DEFAULT_USER_AGENT};
 use crate::state::{read_state, write_state, StateLock, SNAPSHOT, STATUS};
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
@@ -111,7 +111,8 @@ pub fn fetch_child(url_path: &Path) -> u8 {
         return 1;
     }
     let mut failure = FailureKind::Permanent;
-    let bytes = match download_classified(url, "Happ/1.0", &mut failure) {
+    let agent = env::var("UPSTREAM_USER_AGENT").unwrap_or_else(|_| DEFAULT_USER_AGENT.to_owned());
+    let bytes = match download_classified(url, &agent, &mut failure) {
         Ok(bytes) => bytes,
         Err(_) => {
             return match failure {
