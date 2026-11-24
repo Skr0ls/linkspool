@@ -1,0 +1,38 @@
+{
+  "smoke": false,
+  "rounds": 1,
+  "window_seconds": 300,
+  "kernel": "6.12.54-linuxkit",
+  "architecture": "arm64",
+  "engine": "29.1.3",
+  "images": {
+    "rust-production": "sha256:44aa00cc5c628c5a9939b3f6fcfeddaf1551ed843d2c731278935956dfe3f86c"
+  },
+  "runs": [
+    {
+      "runtime": "rust-production",
+      "idle": 4825088,
+      "idle_services": [
+        {
+          "current": 2473984,
+          "anon": 1785856,
+          "file": 8192
+        },
+        {
+          "current": 2351104,
+          "anon": 1667072,
+          "file": 12288
+        }
+      ],
+      "observed_peak": 6148096,
+      "container_peaks": [
+        6041600,
+        5210112
+      ],
+      "recovery_1": 4960256,
+      "recovery_5": 5484544,
+      "cli_rss_kib": 11076,
+      "idle_samples": 577
+    }
+  ]
+}

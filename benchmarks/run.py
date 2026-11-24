@@ -14,12 +14,20 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 HERE = Path(__file__).resolve().parent
 FIX = HERE / "fixtures"
 TOKENS = {"plain": "a" * 43, "base64": "b" * 43}
 RUNTIMES = ("python", "go", "rust")
+PRODUCTION_RUST = "rust-production"
+
+
+def image_name(runtime: str) -> str:
+    if runtime == PRODUCTION_RUST:
+        return "liberty-production-rust:local"
+    return f"liberty-exp-{runtime}:local"
 
 
 def docker(*args: str) -> str:
@@ -60,8 +68,8 @@ def publish(directory: Path, content: bytes) -> None:
     tmp.replace(directory / "feed")
 
 
-def trial(runtime: str, seconds: int, root: Path, rss: Path) -> dict:
-    image = f"liberty-exp-{runtime}:local"
+def trial(runtime: str, seconds: int, root: Path, rss: Path) -> dict[str, Any]:
+    image = image_name(runtime)
     network = "liberty-test-" + uuid4().hex[:12]
     interval = seconds + 10
     with tempfile.TemporaryDirectory(dir=root) as tmp, contextlib.ExitStack() as cleanup:
@@ -154,6 +162,23 @@ def trial(runtime: str, seconds: int, root: Path, rss: Path) -> dict:
                 "liberty_converter.serving:application",
             )
             cmd = ["liberty-converter", "--input", "/fixtures/initial.json", "--output", "/tmp/out"]
+        elif runtime == PRODUCTION_RUST:
+            refresh = start(
+                *upstream_args,
+                "-e",
+                f"REFRESH_INTERVAL_SECONDS={interval}",
+                image,
+                "liberty-converter",
+                "refresh",
+            )
+            serve = start(
+                *serve_args,
+                *mount(directory / "clients", "/var/lib/liberty/tokens/clients.json"),
+                image,
+                "liberty-converter",
+                "serve",
+            )
+            cmd = ["liberty-converter", "--input", "/fixtures/initial.json", "--output", "/tmp/out"]
         else:
             refresh = start(
                 *upstream_args,
@@ -210,12 +235,12 @@ def trial(runtime: str, seconds: int, root: Path, rss: Path) -> dict:
         verify(endpoint, "updated")
         samples = [json.loads(line) for line in docker("logs", monitor).splitlines()]
 
-        def total(row: list) -> int:
+        def total(row: list[Any]) -> int:
             return row[1]["current"] + row[2]["current"]
 
         idle = [row for row in samples if warm + seconds * 0.8 <= row[0] <= peak_start]
 
-        def nearest(timestamp: float) -> list:
+        def nearest(timestamp: float) -> list[Any]:
             return min(samples, key=lambda row: abs(row[0] - timestamp))
 
         peak = max((r for r in samples if peak_start <= r[0] <= updated), key=total)
@@ -253,9 +278,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--rounds", type=int, choices=range(1, 6), default=1)
+    parser.add_argument(
+        "--runtime",
+        choices=(*RUNTIMES, PRODUCTION_RUST),
+        help="Measure one runtime instead of the historical comparison set",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     seconds, rounds = (5, 1) if args.smoke else (300, args.rounds)
+    runtimes = (args.runtime,) if args.runtime else RUNTIMES
     info = json.loads(docker("info", "--format", "{{json .}}"))
     if info["OSType"] != "linux" or str(info["CgroupVersion"]) != "2":
         raise RuntimeError("Linux cgroup v2 is required")
@@ -301,13 +332,14 @@ def main() -> None:
             "architecture": arch,
             "engine": info["ServerVersion"],
             "images": {
-                r: docker("image", "inspect", "--format", "{{.Id}}", f"liberty-exp-{r}:local")
-                for r in RUNTIMES
+                r: docker("image", "inspect", "--format", "{{.Id}}", image_name(r))
+                for r in runtimes
             },
             "runs": [],
         }
         for n in range(rounds):
-            for runtime in RUNTIMES[n % 3 :] + RUNTIMES[: n % 3]:
+            offset = n % len(runtimes)
+            for runtime in runtimes[offset:] + runtimes[:offset]:
                 run = trial(runtime, seconds, root, rss)
                 result["runs"].append(run)
                 args.output.write_text(json.dumps(result, indent=2) + "\n")

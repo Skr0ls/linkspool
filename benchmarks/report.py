@@ -4,11 +4,18 @@ import json
 import statistics
 import sys
 from pathlib import Path
+from typing import Any
 
 
 def main(path: Path) -> None:
     data = json.loads(path.read_text())
     rounds = data.get("rounds", 1 if data["smoke"] else 5)
+    runtimes = tuple(data["images"])
+    if not runtimes or any(run["runtime"] not in runtimes for run in data["runs"]):
+        raise ValueError("Result has missing or unexpected runtime entries")
+    for runtime in runtimes:
+        if sum(run["runtime"] == runtime for run in data["runs"]) != rounds:
+            raise ValueError(f"Incomplete {runtime} trials")
     print("# Native runtime comparison\n")
     print(
         f"Linux {data['kernel']}, {data['architecture']}, Docker {data['engine']}. "
@@ -20,14 +27,12 @@ def main(path: Path) -> None:
     )
     print("|---|---:|---:|---:|---:|---:|")
     medians = {}
-    for runtime in ("python", "go", "rust"):
+    for runtime in runtimes:
         runs = [r for r in data["runs"] if r["runtime"] == runtime]
-        if len(runs) != rounds:
-            raise ValueError(f"Incomplete {runtime} trials")
         idle = [r["idle"] / 2**20 for r in runs]
         medians[runtime] = statistics.median(idle)
 
-        def mib(key: str, runs: list[dict] = runs) -> float:
+        def mib(key: str, runs: list[dict[str, Any]] = runs) -> float:
             return statistics.median(r[key] for r in runs) / 2**20
 
         services = [
@@ -41,18 +46,23 @@ def main(path: Path) -> None:
             f"{statistics.median(r['cli_rss_kib'] for r in runs) / 1024:.2f} |"
         )
     print()
-    for first, second in (("python", "go"), ("python", "rust"), ("go", "rust")):
+    if set(runtimes) == {"python", "go", "rust"}:
+        for first, second in (("python", "go"), ("python", "rust"), ("go", "rust")):
+            print(
+                f"- {first} minus {second}, combined idle: "
+                f"{medians[first] - medians[second]:.2f} MiB."
+            )
         print(
-            f"- {first} minus {second}, combined idle: {medians[first] - medians[second]:.2f} MiB."
+            "\nGo uses only the standard library. Rust uses serde_json, base64, tiny_http and "
+            "libcurl through the curl crate. The Rust handler serves requests sequentially. "
+            "Both native prototypes use fixed benchmark bearer credentials, omit token "
+            "administration "
+            "and metrics, and implement only the conversion subset exercised by the corpus. "
+            "Python runs its shipping Gunicorn and refresh processes. Recheck the selected "
+            "implementation after completing production compatibility."
         )
-    print(
-        "\nGo uses only the standard library. Rust uses serde_json, base64, tiny_http and "
-        "libcurl through the curl crate. The Rust handler serves requests sequentially. "
-        "Both native prototypes use fixed benchmark bearer credentials, omit token administration "
-        "and metrics, and implement only the conversion subset exercised by the corpus. "
-        "Python runs its shipping Gunicorn and refresh processes. Recheck the selected "
-        "implementation after completing production compatibility."
-    )
+    elif "rust-production" in runtimes:
+        print("Rust production uses the release Axum service and refresh worker.")
 
 
 if __name__ == "__main__":

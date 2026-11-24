@@ -29,6 +29,18 @@ native module and the Rust binary with `cargo build --locked --release` in its
 native crate. Run `python3 benchmarks/check_candidate.py /path/to/binary` for
 each. The malformed input cases are measured only for compatibility.
 
+To measure the complete Rust release image using the same workload and windows:
+
+```sh
+docker build -f Dockerfile.rust -t liberty-production-rust:local .
+python3 benchmarks/run.py --runtime rust-production --output benchmarks/migration-results.json
+python3 benchmarks/report.py benchmarks/migration-results.json
+```
+
+Use `--smoke` for a short harness check; its results are not acceptance
+measurements. The single-runtime JSON is separate from the historical
+three-runtime report; `report.py` renders either form.
+
 ## Measurement
 
 Each trial creates an isolated network, a TLS origin with a temporary self-signed

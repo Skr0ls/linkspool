@@ -14,7 +14,7 @@
 
 ## 3. Acceptance and cutover
 
-- [ ] 3.1 Verify the Rust stack starts on copied Python volumes and serves existing credentials and snapshot before its first refresh.
-- [ ] 3.2 Measure the complete release build on the public 40-profile workload. Record one full round, including idle, refresh peak and recovery, with the reference results.
-- [ ] 3.3 Create the Python archive branch at the verified revision. Run Python against copied state updated by Rust and verify the surviving client and last-good subscription.
+- [x] 3.1 Verify the Rust stack starts on copied Python volumes and serves existing credentials and snapshot before its first refresh.
+- [x] 3.2 Measure the complete release build on the public 40-profile workload. Record one full round, including idle, refresh peak and recovery, with the reference results.
+- [x] 3.3 Create the Python archive branch at the verified revision. Run Python against copied state updated by Rust and verify the surviving client and last-good subscription.
 - [ ] 3.4 Switch the default implementation after compatibility, measurement and rollback checks pass.
