@@ -81,12 +81,19 @@ fn download_inner(
         let mut bytes = Vec::new();
         let mut oversized = false;
         let mut location = None;
+        let mut redirect_complete = false;
         let status = Cell::new(0u32);
         let outcome = {
             let mut transfer = easy.transfer();
             transfer
                 .header_function(|header| {
-                    if header.starts_with(b"HTTP/") {
+                    if (header == b"\r\n" || header == b"\n")
+                        && [301, 302, 303, 307, 308].contains(&status.get())
+                        && location.is_some()
+                    {
+                        redirect_complete = true;
+                        return false;
+                    } else if header.starts_with(b"HTTP/") {
                         location = None;
                         if let Some(code) = header
                             .split(|b| b.is_ascii_whitespace())
@@ -119,20 +126,30 @@ fn download_inner(
                 .map_err(|e| e.to_string())?;
             transfer.perform()
         };
-        let status = easy.response_code().map_err(|e| e.to_string())?;
+        let status = if redirect_complete {
+            let connect_status = easy.http_connectcode().map_err(|e| e.to_string())?;
+            if connect_status != 0 && !(200..300).contains(&connect_status) {
+                return Err(format!(
+                    "Subscription proxy request failed: HTTP {connect_status}"
+                ));
+            }
+            status.get()
+        } else {
+            easy.response_code().map_err(|e| e.to_string())?
+        };
         if [301, 302, 303, 307, 308].contains(&status) {
-            let next = easy
-                .redirect_url()
-                .map_err(|e| e.to_string())?
-                .map(str::to_owned)
-                .or_else(|| {
-                    if outcome.as_ref().is_err_and(|error| !error.is_write_error()) {
-                        return None;
-                    }
-                    let base = url::Url::parse(&current).ok()?;
-                    let location = std::str::from_utf8(location.as_deref()?).ok()?.trim();
-                    base.join(location).ok().map(String::from)
-                });
+            let next = if redirect_complete {
+                let base = url::Url::parse(&current).ok();
+                let value = location
+                    .as_deref()
+                    .and_then(|value| std::str::from_utf8(value).ok())
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty());
+                base.and_then(|base| base.join(value?).ok())
+                    .map(String::from)
+            } else {
+                None
+            };
             if let Some(next) = next {
                 if visited.get(&next).copied().unwrap_or(0) >= 4 || visited.len() >= 10 {
                     return Err("Subscription redirect limit exceeded".into());

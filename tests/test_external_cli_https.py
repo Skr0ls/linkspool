@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from contextlib import suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -50,6 +51,12 @@ class Origin(BaseHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", type(self).insecure_url)
             self.end_headers()
+            return
+        if self.path == "/slow-redirect":
+            self.send_response(301)
+            self.send_header("Location", "/good")
+            self.end_headers()
+            time.sleep(4)
             return
         if self.path.startswith("/redirect-"):
             self.send_response(int(self.path.removeprefix("/redirect-")))
@@ -142,6 +149,15 @@ class CliHttpsTests(unittest.TestCase):
             self.assertEqual(output.read_bytes(), (CORPUS.parent / "initial.plain").read_bytes())
             self.assertEqual(Origin.agents[-1], "Contract Agent")
             previous = output.read_bytes()
+            if candidate:
+                result = subprocess.run(
+                    command + ["--url", url + "/slow-redirect", "--output", str(output)],
+                    env=env,
+                    capture_output=True,
+                    timeout=3,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(output.read_bytes(), previous)
             for path in (
                 "/redirect-301",
                 "/redirect-302",
