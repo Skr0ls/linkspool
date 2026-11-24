@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: liberty-converter [-h] [--version] (--url URL | --input INPUT)\n                         [--output OUTPUT] [--format {plain,base64}]\n                         [--user-agent USER_AGENT] [--strict]";
-const HELP: &str = "Convert Liberty Xray JSON to Shadowrocket-compatible URI lists\n\noptions:\n  -h, --help            show this help message and exit\n  --version             show program's version number and exit\n  --url URL             HTTPS subscription endpoint\n  --input INPUT         Local Xray JSON file\n  --output, -o OUTPUT   Output file (default: liberty.txt)\n  --format {plain,base64}\n                        Output encoding (default: plain)\n  --user-agent USER_AGENT\n                        HTTP User-Agent\n  --strict              Fail if any profile is skipped";
+const HELP: &str = "Convert Xray outbound JSON to VLESS, Shadowsocks, and Hysteria 2 URI lists in plain text or Base64\n\noptions:\n  -h, --help            show this help message and exit\n  --version             show program's version number and exit\n  --url URL             HTTPS subscription endpoint\n  --input INPUT         Local Xray JSON file\n  --output, -o OUTPUT   Output file (default: liberty.txt)\n  --format {plain,base64}\n                        Output encoding (default: plain)\n  --user-agent USER_AGENT\n                        HTTP User-Agent\n  --strict              Fail if any profile is skipped";
 
 struct Options {
     input: Option<String>,

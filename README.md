@@ -1,10 +1,11 @@
-# Liberty Subscription Converter
+# Xray subscription converter
 
-Convert Liberty VPN Xray JSON subscriptions into standard VLESS REALITY,
-Shadowsocks, and Hysteria 2 URI lists.
+Convert Xray outbound JSON profiles into VLESS, Shadowsocks, and Hysteria 2
+URIs in source order. Output is a plain-text list or a Base64 encoding of that
+list.
 
-Primary target: Shadowrocket (iOS); the generated list also imports into Throne
-and other clients that accept proxy URIs.
+- For a one-time conversion, run the [CLI](#usage) with a local file or an HTTPS URL.
+- For automatic updates, run the [subscription server](#subscription-server) with Docker Compose.
 
 ## Requirements
 
@@ -32,34 +33,34 @@ Convert a local Xray JSON file:
 
 ```bash
 liberty-converter \
-  --input /tmp/liberty-sub.json \
-  --output "../liberty-converter-private/liberty.txt"
+  --input profiles.json \
+  --output "subscriptions/nodes.txt"
 ```
 
-Fetch from the Liberty endpoint:
+Fetch profiles from an HTTPS subscription URL:
 
 ```bash
-# Keep the URL private; export it in your own shell or secret manager.
+# Set SUBSCRIPTION_URL in your shell or secret manager.
 liberty-converter \
-  --url "$LIBERTY_SUB_URL" \
-  --output "../liberty-converter-private/liberty.txt"
+  --url "$SUBSCRIPTION_URL" \
+  --output "subscriptions/nodes.txt"
 ```
 
 Produce a Base64 subscription:
 
 ```bash
 liberty-converter \
-  --url "$LIBERTY_SUB_URL" \
+  --url "$SUBSCRIPTION_URL" \
   --format base64 \
-  --output "../liberty-converter-private/liberty.b64"
+  --output "subscriptions/nodes.b64"
 ```
 
 Fail instead of publishing a partial list:
 
 ```bash
 liberty-converter \
-  --input /tmp/liberty-sub.json \
-  --output "../liberty-converter-private/liberty.txt" \
+  --input profiles.json \
+  --output "subscriptions/nodes.txt" \
   --strict
 ```
 
@@ -82,18 +83,12 @@ The output file is written to a sibling temporary file and renamed into place,
 so a failed run never truncates the previous subscription. Temporary files are
 created with mode `0600`.
 
-## Shadowrocket
-
-Import the generated URI list into Shadowrocket. For a first test, copy one
-VLESS URI and import it from the clipboard.
-
 ## Limitations
 
 - Supports standard VLESS Reality over TCP.
-- Supports basic Shadowsocks and Hysteria 2 profiles from Liberty.
+- Supports basic Shadowsocks and Hysteria 2 profiles.
 - Does not preserve Xray routing, DNS or balancer settings.
 - Skips profiles with multiple proxy outbounds.
-- Does not provide automatic remote subscription updates.
 - Unsupported options require extending the converter.
 
 ## Use as a library
@@ -118,7 +113,8 @@ or `Format::Base64`.
 
 ## Subscription server
 
-The Compose stack refreshes one Liberty subscription and serves it over HTTPS.
+The Compose stack refreshes one subscription and serves it over HTTPS.
+You supply the upstream subscription and control which clients can retrieve the converted output.
 Issue a separate credential for each device. Devices share the node list and
 can receive it in different formats.
 
@@ -249,7 +245,7 @@ the last successful publication.
 
 ### Client acceptance checks
 
-1. Import the full subscription over HTTPS in Shadowrocket and Throne. Try
+1. Import the subscription over HTTPS on two test devices. Try
    both encodings and record the app versions, chosen format, authentication
    used on background refresh, and displayed node count.
 2. In a test deployment, change a node address or credential in the upstream

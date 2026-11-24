@@ -2,6 +2,8 @@
 name = "liberty-converter"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
+description = "Convert Xray outbound JSON to URI lists and serve automatically refreshed subscriptions"
 
 [dependencies]
 axum = "0.8"
